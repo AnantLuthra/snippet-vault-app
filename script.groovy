@@ -29,7 +29,8 @@ def deployApp() {
     helm upgrade --install "$APP_NAME" ./charts/snippet-vault \
         --set appImage="$ECR_URL" \
         --set appVersion="$IMAGE_NAME" \
-        --set-string 'containerEnvVar[0].value='"$REDIS_HOST"
+        --set-string "containerEnvVar[0].name=REDIS_HOST" \
+        --set-string "containerEnvVar[0].value=$REDIS_HOST"
     '''
 }
 
