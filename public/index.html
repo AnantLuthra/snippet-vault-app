@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snippet Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f2f5f1;
+      --surface: #ffffff;
+      --ink: #192923;
+      --muted: #718078;
+      --line: #dce5df;
+      --green: #187653;
+      --green-dark: #105d40;
+      --coral: #c94f42;
+      --code: #172923;
+      --code-ink: #e4eee8;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(180deg, #f8faf8 0%, var(--canvas) 100%);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px 36px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; }
+    .brand-mark {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 7px;
+      background: var(--green);
+      color: white;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .brand-name { font-size: 16px; font-weight: 700; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: #53645b;
+      font-size: 12px;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #55a875; }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 48px;
+      align-items: start;
+      max-width: 1240px;
+      margin: 44px auto;
+      padding: 0 36px;
+    }
+    .editor-panel { position: sticky; top: 24px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 11px; font-weight: 700; }
+    h1, h2, p { margin-top: 0; }
+    h1 { margin-bottom: 20px; font-size: 27px; line-height: 1.2; }
+    h2 { margin: 0; font-size: 21px; line-height: 1.25; }
+    form {
+      display: grid;
+      gap: 16px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: 0 8px 24px rgba(30, 55, 42, 0.045);
+    }
+    .field { display: grid; min-width: 0; gap: 7px; color: #46564d; font-size: 12px; font-weight: 600; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    input, select, textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 11px;
+      border: 1px solid #d5dfd8;
+      border-radius: 5px;
+      outline: none;
+      background: #fbfcfb;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 400;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(24, 118, 83, 0.12); }
+    textarea { min-height: 180px; resize: vertical; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 1.6; }
+    button {
+      min-height: 40px;
+      padding: 9px 13px;
+      border: 0;
+      border-radius: 5px;
+      background: var(--green);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 140ms ease, transform 140ms ease;
+    }
+    button:hover { background: var(--green-dark); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible { outline: 3px solid rgba(24, 118, 83, 0.28); outline-offset: 2px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 1px 0 18px; }
+    .count { padding: 6px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .card {
+      margin-bottom: 12px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      box-shadow: 0 3px 12px rgba(30, 55, 42, 0.035);
+    }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 13px; }
+    .snippet-title { display: block; margin: 0 0 5px; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+    .meta { color: var(--muted); font-size: 11px; }
+    pre {
+      margin: 0;
+      padding: 14px;
+      overflow: auto;
+      border-radius: 5px;
+      background: var(--code);
+      color: var(--code-ink);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+    .actions { display: flex; flex: 0 0 auto; gap: 7px; }
+    .actions button { min-height: 32px; padding: 6px 10px; background: #edf4ef; color: var(--green-dark); font-size: 11px; }
+    .actions button:hover { background: #dfece3; }
+    .actions .del { background: #fbefed; color: var(--coral); }
+    .actions .del:hover { background: #f6dfdb; }
+    .empty-state { padding: 36px 20px; border: 1px dashed #c9d6cd; border-radius: 7px; color: var(--muted); text-align: center; font-size: 13px; }
+
+    @media (max-width: 850px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 36px; max-width: 720px; margin-top: 32px; }
+      .editor-panel { position: static; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 16px 18px; }
+      .workspace { gap: 30px; margin: 26px auto; padding: 0 18px; }
+      .badge { max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .card { padding: 13px; }
+      .card-head { flex-direction: column; gap: 10px; }
+      .actions { align-self: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Snippet Vault home">
+      <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+      <span class="brand-name">Snippet Vault</span>
+    </a>
+    <span class="badge"><span class="status-dot" aria-hidden="true"></span><span id="pod">Pod: loading...</span></span>
+  </header>
+
+  <main class="workspace">
+    <section class="editor-panel" aria-labelledby="editorTitle">
+      <p class="eyebrow">COMPOSE</p>
+      <h1 id="editorTitle">New snippet</h1>
+      <form id="snippetForm">
+        <label class="field" for="title">Title
+          <input id="title" placeholder="e.g. Deploy script" required />
+        </label>
+        <div class="field-grid">
+          <label class="field" for="language">Language
+            <select id="language">
+              <option value="bash">Bash</option>
+              <option value="yaml">YAML</option>
+              <option value="hcl">Terraform</option>
+              <option value="javascript">JavaScript</option>
+              <option value="python">Python</option>
+              <option value="text">Plain Text</option>
+            </select>
+          </label>
+          <label class="field" for="ttl">Expiration
+            <select id="ttl">
+              <option value="0">No expiry</option>
+              <option value="60">1 minute</option>
+              <option value="3600">1 hour</option>
+              <option value="86400">24 hours</option>
+            </select>
+          </label>
+        </div>
+        <label class="field" for="content">Content
+          <textarea id="content" placeholder="Paste code or notes here..." required></textarea>
+        </label>
+        <button type="submit">Save snippet</button>
+      </form>
+    </section>
+
+    <section class="library" aria-labelledby="libraryTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">LIBRARY</p>
+          <h2 id="libraryTitle">Your snippets</h2>
+        </div>
+        <span class="count" id="snippetCount">Loading</span>
+      </div>
+      <div id="list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+    async function loadSnippets() {
+      const res = await fetch('/api/snippets');
+      const data = await res.json();
+      if (data.pod) document.getElementById('pod').textContent = `Pod: ${data.pod}`;
+      const list = document.getElementById('list');
+      const count = data.snippets?.length || 0;
+      document.getElementById('snippetCount').textContent = `${count} ${count === 1 ? 'snippet' : 'snippets'}`;
+      if (!data.snippets?.length) {
+        list.innerHTML = '<div class="empty-state">No snippets saved yet.</div>';
+        return;
+      }
+      list.innerHTML = data.snippets.map((s) => `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <strong class="snippet-title">${esc(s.title)}</strong>
+              <span class="meta"> · ${esc(s.language)} · ${s.ttl > 0 ? `expires in ${s.ttl}s` : 'permanent'}</span>
+            </div>
+            <div class="actions">
+              <button type="button" onclick="copySnippet('${s.id}')">Copy</button>
+              <button type="button" class="del" onclick="deleteSnippet('${s.id}')">Delete</button>
+            </div>
+          </div>
+          <pre id="code-${s.id}">${esc(s.content)}</pre>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('snippetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/snippets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: document.getElementById('title').value,
+          language: document.getElementById('language').value,
+          ttl: Number(document.getElementById('ttl').value),
+          content: document.getElementById('content').value
+        })
+      });
+      e.target.reset();
+      loadSnippets();
+    });
+
+    async function deleteSnippet(id) {
+      await fetch(`/api/snippets/${id}`, { method: 'DELETE' });
+      loadSnippets();
+    }
+
+    function copySnippet(id) {
+      navigator.clipboard.writeText(document.getElementById(`code-${id}`).textContent);
+    }
+
+    loadSnippets();
+  </script>
+</body>
+</html>

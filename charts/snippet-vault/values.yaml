@@ -1,0 +1,17 @@
+appName: snippet-vault
+appImage: image_url
+appVersion: v0.10.7
+replicaCount: 2
+containerPort: 3000
+containerEnvVar:
+- name: REDIS_HOST
+  value: "ec2_instance_ip"
+- name: ENV_VAR_TWO
+  value: "valuetwo"
+# requestedCpu: 400m
+# requestedMemory: 128Mi
+# limitCpu: 500m
+# limitMemory: 256Mi
+
+servicePort: 80
+serviceType: LoadBalancer
