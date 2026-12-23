@@ -16,8 +16,12 @@ const INDEX_KEY = 'snippets:index';
 
 // Redis client (non-fatal so /health returns 503 instead of crashing the pod)
 const redis = createClient({ url: `redis://${REDIS_HOST}:${REDIS_PORT}` });
-redis.on('error', (err) => console.error('Redis error:', err.message));
-redis.connect().catch(() => {});
+redis.on('connect', () => console.log(`Redis connecting: ${REDIS_HOST}:${REDIS_PORT}`));
+redis.on('ready', () => console.log(`Redis ready: ${REDIS_HOST}:${REDIS_PORT}`));
+redis.on('reconnecting', () => console.warn(`Redis reconnecting: ${REDIS_HOST}:${REDIS_PORT}`));
+redis.on('end', () => console.warn('Redis connection closed'));
+redis.on('error', (err) => console.error(`Redis error: ${err.message}`));
+redis.connect().catch((err) => console.error(`Redis initial connection failed: ${err.message}`));
 
 // Prometheus metrics
 client.collectDefaultMetrics();
@@ -32,8 +36,11 @@ const snippetsCreatedTotal = new client.Counter({
 });
 
 app.use((req, res, next) => {
+  const startedAt = process.hrtime.bigint();
   res.on('finish', () => {
+    const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
     httpRequestsTotal.inc({ method: req.method, route: req.path, status: res.statusCode });
+    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${durationMs.toFixed(1)}ms pod=${os.hostname()}`);
   });
   next();
 });
@@ -51,7 +58,9 @@ app.get('/health', async (req, res) => {
 
 app.get('/stress', (req, res) => {
   const iterations = parseInt(req.query.n, 10) || 200000;
+  const startedAt = Date.now();
   crypto.pbkdf2Sync('stress-test', 'salt', iterations, 64, 'sha512');
+  console.log(`Stress test completed: iterations=${iterations} duration=${Date.now() - startedAt}ms pod=${os.hostname()}`);
   res.json({ status: 'stressed', pod: os.hostname() });
 });
 
@@ -77,9 +86,11 @@ app.post('/api/snippets', async (req, res) => {
     await redis.set(`snippet:${id}`, JSON.stringify(snippet), options);
     await redis.zAdd(INDEX_KEY, { score: Date.now(), value: id });
     snippetsCreatedTotal.inc();
+    console.log(`Snippet created: id=${id} ttl=${ttl || 0} pod=${os.hostname()}`);
 
     res.status(201).json({ ...snippet, pod: os.hostname() });
   } catch (err) {
+    console.error(`Snippet create failed: ${err.message}`);
     res.status(503).json({ error: 'Database unavailable' });
   }
 });
@@ -123,10 +134,12 @@ app.delete('/api/snippets/:id', async (req, res) => {
   try {
     await redis.del(`snippet:${req.params.id}`);
     await redis.zRem(INDEX_KEY, req.params.id);
+    console.log(`Snippet deleted: id=${req.params.id} pod=${os.hostname()}`);
     res.json({ deleted: req.params.id, pod: os.hostname() });
-  } catch {
+  } catch (err) {
+    console.error(`Snippet delete failed: id=${req.params.id} error=${err.message}`);
     res.status(503).json({ error: 'Database unavailable' });
   }
 });
 
-app.listen(PORT, () => console.log(`Snippet Vault running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Snippet Vault running on port=${PORT} pod=${os.hostname()} redis=${REDIS_HOST}:${REDIS_PORT}`));
