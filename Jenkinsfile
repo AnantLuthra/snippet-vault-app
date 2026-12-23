@@ -15,7 +15,24 @@ pipeline {
     }
 
     stages {
+        stage("check commit") {
+            steps {
+                script {
+                    def author = sh(script: "git log -1 --pretty=format:'%an'", returnStdout: true).trim()
+                    def msg    = sh(script: "git log -1 --pretty=format:'%s'", returnStdout: true).trim()
+                    if (author == 'jenkins' || msg.startsWith('ci: version bump')) {
+                        echo "Skipping CI commit: ${author} | ${msg}"
+                        env.SKIP_PIPELINE = 'true'
+                        currentBuild.result = 'NOT_BUILT'
+                    }
+                }
+            }
+        }
+
         stage("init") {
+            when {
+                expression { env.SKIP_PIPELINE != 'true' }
+            }
             steps {
                 script {
                     gv = load "script.groovy"
@@ -28,6 +45,9 @@ pipeline {
         }
 
         stage("increment version") {
+            when {
+                expression { env.SKIP_PIPELINE != 'true' }
+            }
             steps {
                 script {
                     gv.incrementVersion()
@@ -36,6 +56,9 @@ pipeline {
         }
 
         stage("build image") {
+            when {
+                expression { env.SKIP_PIPELINE != 'true' }
+            }
             steps {
                 script {
                     gv.buildImage()
@@ -44,6 +67,9 @@ pipeline {
         }
 
         stage("deploy") {
+            when {
+                expression { env.SKIP_PIPELINE != 'true' }
+            }
             steps {
                 script {
                     gv.deployApp()
@@ -52,6 +78,9 @@ pipeline {
         }
 
         stage("commit version update") {
+            when {
+                expression { env.SKIP_PIPELINE != 'true' }
+            }
             steps {
                 script {
                     gv.commitVersion()
