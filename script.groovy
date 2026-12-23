@@ -2,9 +2,12 @@ def incrementVersion(){
     echo 'Incrementing Version...'
 
     sh 'npm version patch --no-git-tag-version'
-    def packageJson = readJSON file: 'package.json'
-    def version = packageJson.version
+    def version = sh(
+        script: '''node -p "require('./package.json').version"''',
+        returnStdout: true
+    ).trim()
     env.IMAGE_NAME = "${version}-${BUILD_NUMBER}"
+    echo "Image tag set to: ${env.IMAGE_NAME}"
 }
 
 
